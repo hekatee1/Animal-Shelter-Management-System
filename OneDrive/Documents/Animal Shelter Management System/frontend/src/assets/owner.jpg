@@ -1,0 +1,4 @@
+import myImage from 'downloads/owner.jpg';
+
+function App() {
+  return <img src={myImage} alt="Example" />;

@@ -18,6 +18,8 @@ const AdminDonations = () => {
   });
   const [formStatus, setFormStatus] = useState({ submitting: false, message: '', error: false });
 
+  const isFundsDonation = formState.donationType === 'funds';
+
   const loadDonations = async () => {
     try {
       const [donationsData, statsData] = await Promise.all([fetchAllDonations(), fetchDonationStats()]);
@@ -34,7 +36,12 @@ const AdminDonations = () => {
 
   const handleFormChange = (event) => {
     const { name, value } = event.target;
-    setFormState((prev) => ({ ...prev, [name]: value }));
+    setFormState((prev) => {
+      if (name === 'donationType' && value !== 'funds') {
+        return { ...prev, donationType: value, amount: '' };
+      }
+      return { ...prev, [name]: value };
+    });
   };
 
   const handleFormSubmit = async (event) => {
@@ -55,7 +62,7 @@ const AdminDonations = () => {
         amount: formState.amount === '' ? 0 : Number(formState.amount),
         type: isFunds ? 'funds' : 'supplies',
         itemsDescription: isFunds ? '' : supplyLabelMap[donationType] || 'Supplies',
-        paymentMethod: formState.paymentMethod,
+        paymentMethod: isFunds ? formState.paymentMethod : 'cash',
         message: formState.message.trim(),
       };
       await submitDonation(payload);
@@ -86,6 +93,12 @@ const AdminDonations = () => {
     });
   }, [donations, search, filter]);
 
+  const fundsStats = useMemo(() => {
+    const funds = donations.filter((donation) => donation.type === 'funds');
+    const totalAmount = funds.reduce((sum, donation) => sum + (donation.amount || 0), 0);
+    return { totalAmount, totalDonations: funds.length };
+  }, [donations]);
+
   return (
     <div className="space-y-8">
       <SectionHeader
@@ -106,7 +119,9 @@ const AdminDonations = () => {
         <div className="rounded-2xl border border-primary/10 bg-white p-6 shadow-sm">
           <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Average Donation</p>
           <p className="mt-2 text-3xl font-bold text-primary">
-            {stats.totalDonations ? formatCurrency((stats.totalAmount || 0) / stats.totalDonations) : 'NPR 0'}
+            {fundsStats.totalDonations
+              ? formatCurrency(fundsStats.totalAmount / fundsStats.totalDonations)
+              : 'NPR 0'}
           </p>
         </div>
       </div>
@@ -148,21 +163,24 @@ const AdminDonations = () => {
             name="amount"
             value={formState.amount}
             onChange={handleFormChange}
-            required
+            required={isFundsDonation}
+            disabled={!isFundsDonation}
             min="0"
-            placeholder="Amount (NPR)"
-            className="w-full rounded-lg border border-slate-200 px-4 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            placeholder={isFundsDonation ? 'Amount (NPR)' : 'Not applicable'}
+            className={`w-full rounded-lg border border-slate-200 px-4 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary ${
+              !isFundsDonation ? 'bg-slate-100 text-slate-400' : ''
+            }`}
           />
           <select
             name="paymentMethod"
             value={formState.paymentMethod}
             onChange={handleFormChange}
+            disabled={!isFundsDonation}
             className="w-full rounded-lg border border-slate-200 px-4 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           >
             <option value="cash">Cash</option>
             <option value="bank_transfer">Bank Transfer</option>
             <option value="esewa">eSewa</option>
-            <option value="khalti">Khalti</option>
           </select>
           <input
             type="text"

@@ -165,7 +165,7 @@ Mermaid-based diagrams covering use cases, class relationships, ER model, and a 
 - Implement audit logging and analytics dashboards.
 
 ---
-Built with ❤️ for the animals of Kathmandu. Contributions and feedback welcome!
+Built with love for the animals. Contributions and feedback welcome!
 
 
 Admin Email: admin@example.com
@@ -179,3 +179,4 @@ npx kill-port 5000
 
 <!-- for backend: npm start
 for frontend: npm run dev -->
+
